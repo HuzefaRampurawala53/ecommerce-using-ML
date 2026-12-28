@@ -2,6 +2,8 @@
 
 An end-to-end data cleaning, exploratory data analysis (EDA), machine learning, and interactive **Streamlit** dashboard project built on an e-commerce sales dataset (`1,000` orders across `15` products).
 
+**Live App:** https://huzefarampurawala53-ecommerce-using-ml-app-2jtngz.streamlit.app/
+
 ![E-Commerce Intelligence Demo](assets/ecommerce-showcase.gif)
 
 ---
