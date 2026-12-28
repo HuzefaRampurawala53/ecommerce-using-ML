@@ -14,7 +14,10 @@ from sklearn.metrics import (
     confusion_matrix,
     roc_auc_score
 )
-
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+import numpy as np
+import joblib
+from sklearn.ensemble import RandomForestRegressor
 
 df = pd.read_csv(r"C:\Users\ADMIN\Desktop\ecommerce\data\cleaned_ecommerce.csv")
 

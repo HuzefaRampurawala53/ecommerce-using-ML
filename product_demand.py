@@ -1,4 +1,11 @@
+import joblib
+import numpy as np
 import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
 
 
 df = pd.read_csv(r"C:\Users\ADMIN\Desktop\ecommerce\data\cleaned_ecommerce.csv")
@@ -90,3 +97,67 @@ daily_demand["month"] = (
 daily_demand["is_weekend"] = (
     daily_demand["day_of_week"].isin([5, 6]).astype(int)
 )
+
+
+#Training the Data
+
+features = [
+    "Product_Name",
+    "lag_1",
+    "lag_7",
+    "lag_14",
+    "rolling_mean_7",
+    "rolling_mean_14",
+    "day_of_week",
+    "month",
+    "is_weekend"
+]
+
+model_df = daily_demand.dropna().reset_index(drop=True)
+
+X = model_df[features]
+y = model_df["Quantity"]
+
+split_date = model_df["Order_Date"].quantile(0.8)
+
+train_mask = model_df["Order_Date"] < split_date
+test_mask = ~train_mask
+
+X_train = X.loc[train_mask]
+X_test = X.loc[test_mask]
+
+y_train = y.loc[train_mask]
+y_test = y.loc[test_mask]
+
+# Encode product names
+preprocessor = ColumnTransformer(
+    transformers=[
+        ("product", OneHotEncoder(handle_unknown="ignore"),
+         ["Product_Name"])
+    ],
+    remainder="passthrough"
+)
+
+# Create model pipeline
+model = Pipeline(steps=[
+    ("preprocessor", preprocessor),
+    ("regressor", RandomForestRegressor(
+        n_estimators=200,
+        random_state=42,
+        min_samples_leaf=2
+    ))
+])
+
+# Train
+model.fit(X_train, y_train)
+
+# Evaluate
+predictions = model.predict(X_test)
+
+print("MAE:", mean_absolute_error(y_test, predictions))
+print("RMSE:", np.sqrt(mean_squared_error(y_test, predictions)))
+
+# Save model
+joblib.dump(model, "demand_model.pkl")
+
+print("Model saved successfully!")
