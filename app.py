@@ -39,7 +39,86 @@ def load_data():
 
 @st.cache_resource
 def load_model():
-    return joblib.load(MODEL_PATH)
+    try:
+        return joblib.load(MODEL_PATH)
+    except Exception:
+        from sklearn.compose import ColumnTransformer
+        from sklearn.ensemble import RandomForestRegressor
+        from sklearn.pipeline import Pipeline
+        from sklearn.preprocessing import OneHotEncoder
+
+        data = load_data()
+        sales = data[data["Order_Status"] == "Delivered"].copy()
+        daily = (
+            sales.groupby(["Order_Date", "Product_Name"])["Quantity"]
+            .sum()
+            .reset_index()
+        )
+        all_dates = pd.date_range(
+            start=sales["Order_Date"].min(),
+            end=sales["Order_Date"].max(),
+            freq="D",
+        )
+        complete_index = pd.MultiIndex.from_product(
+            [all_dates, sales["Product_Name"].unique()],
+            names=["Order_Date", "Product_Name"],
+        )
+        daily = (
+            daily.set_index(["Order_Date", "Product_Name"])
+            .reindex(complete_index, fill_value=0)
+            .reset_index()
+            .sort_values(["Product_Name", "Order_Date"])
+            .reset_index(drop=True)
+        )
+        daily["lag_1"] = daily.groupby("Product_Name")["Quantity"].shift(1)
+        daily["lag_7"] = daily.groupby("Product_Name")["Quantity"].shift(7)
+        daily["lag_14"] = daily.groupby("Product_Name")["Quantity"].shift(14)
+        daily["rolling_mean_7"] = daily.groupby("Product_Name")["Quantity"].transform(
+            lambda x: x.shift(1).rolling(7).mean()
+        )
+        daily["rolling_mean_14"] = daily.groupby("Product_Name")["Quantity"].transform(
+            lambda x: x.shift(1).rolling(14).mean()
+        )
+        daily["day_of_week"] = daily["Order_Date"].dt.dayofweek
+        daily["month"] = daily["Order_Date"].dt.month
+        daily["is_weekend"] = daily["day_of_week"].isin([5, 6]).astype(int)
+
+        model_df = daily.dropna().reset_index(drop=True)
+        features = [
+            "Product_Name",
+            "lag_1",
+            "lag_7",
+            "lag_14",
+            "rolling_mean_7",
+            "rolling_mean_14",
+            "day_of_week",
+            "month",
+            "is_weekend",
+        ]
+        X_train = model_df[features]
+        y_train = model_df["Quantity"]
+        split_date = model_df["Order_Date"].quantile(0.8)
+        train_mask = model_df["Order_Date"] < split_date
+
+        preprocessor = ColumnTransformer(
+            transformers=[
+                ("product", OneHotEncoder(handle_unknown="ignore"), ["Product_Name"])
+            ],
+            remainder="passthrough",
+        )
+        pipeline = Pipeline(
+            steps=[
+                ("preprocessor", preprocessor),
+                (
+                    "regressor",
+                    RandomForestRegressor(
+                        n_estimators=200, random_state=42, min_samples_leaf=2
+                    ),
+                ),
+            ]
+        )
+        pipeline.fit(X_train.loc[train_mask], y_train.loc[train_mask])
+        return pipeline
 
 
 df = load_data()
