@@ -1,0 +1,4 @@
+.remotion/
+__pycache__/
+*.pyc
+.venv/

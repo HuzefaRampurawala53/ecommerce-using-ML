@@ -2,15 +2,21 @@
 
 An end-to-end data cleaning, exploratory data analysis (EDA), machine learning, and interactive **Streamlit** dashboard project built on an e-commerce sales dataset (`1,000` orders across `15` products).
 
+![E-Commerce Intelligence Demo](assets/ecommerce-showcase.gif)
+
 ---
 
 ## Project Structure
 
 ```text
 ecommerce/
+├── assets/
+│   ├── ecommerce-showcase.gif        # Animated portfolio demo for README
+│   └── thumbnail.png                 # Preview thumbnail
 ├── data/
 │   ├── ecommerce_sales_dataset.csv   # Raw e-commerce order dataset
 │   └── cleaned_ecommerce.csv         # Cleaned dataset with derived Cancelled flag
+├── my-video/                         # Remotion (React + TypeScript) 45s showcase video project
 ├── main.py                           # Data cleaning & Exploratory Data Analysis (EDA)
 ├── product_demand.py                 # Daily demand feature engineering & RandomForestRegressor training
 ├── ml.py                             # Order cancellation classification experiment (LogisticRegression)
